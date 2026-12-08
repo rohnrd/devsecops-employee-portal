@@ -1,0 +1,5 @@
+# Security boundaries
+
+This unauthenticated application is restricted to synthetic data and loopback/local VM use. CSP, nosniff, frame denial, no wildcard CORS, DTO validation, safe textContent rendering, non-root application UID 10001, read-only root FS, dropped capabilities and no service account token limit attack surface. Swagger functionality under CSP requires browser verification. Production extension: Spring Security OIDC resource-server/session login, role-based read/write/admin authorization, CSRF for cookie sessions, TLS, authenticated management endpoints, rate limiting, audit events, restricted NetworkPolicies, scoped exporter database account and encrypted off-host backups. Current exporter uses shared lab credentials and Vault telemetry is unauthenticated inside the cluster: both are explicit limitations. Vault local HTTP, PostgreSQL sslmode=disable and forwarded dashboard HTTP are lab exceptions; never expose them publicly.
+
+See [RUN_APPLICATION.md](../RUN_APPLICATION.md) for the ordered execution manual and [FINAL_VALIDATION_REPORT.md](FINAL_VALIDATION_REPORT.md) for actual evidence.

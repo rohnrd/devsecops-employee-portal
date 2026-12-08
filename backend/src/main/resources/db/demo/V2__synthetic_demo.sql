@@ -1,0 +1,1 @@
+INSERT INTO employees(first_name,last_name,email,department,salary,hire_date) VALUES ('Avery','Demo','avery@example.test','Engineering',85000,'2024-01-15'),('Riley','Sample','riley@example.test','Operations',72000,'2024-03-01'),('Jordan','Fiction','jordan@example.test','Finance',78000,'2023-06-12');

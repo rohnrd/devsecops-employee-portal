@@ -1,0 +1,9 @@
+flowchart LR
+Actuator[Actuator Prometheus metrics] --> SM[ServiceMonitor]
+Exporter[Postgres exporter] --> SM
+Vault[Vault telemetry] --> SM
+Node[Node Exporter kube-state-metrics] --> Prometheus
+SM --> Prometheus
+Prometheus --> Grafana[Six dashboards]
+Prometheus --> Rules[PromQL alerts]
+Rules --> Alertmanager[Local UI receiver]

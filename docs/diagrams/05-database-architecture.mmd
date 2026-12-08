@@ -1,0 +1,7 @@
+flowchart LR
+Flyway --> Schema[employees schema and indexes]
+JPA[Hibernate validate] --> Schema
+Secret[Vault managed credentials] --> DB[StatefulSet postgresql]
+DB --> PVC[postgresql-data 2Gi retained]
+DB --> Backup[Private pg_dump]
+Backup --> Isolated[Isolated restore database]

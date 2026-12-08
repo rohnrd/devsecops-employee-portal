@@ -1,0 +1,5 @@
+# Architecture interview Q&A
+
+Why GitOps? Argo continuously compares Git and live state, so drift can be repaired and image rollback reviewed as code. Why no CI kubectl? Hosted runners cannot reach the private lab and should not hold cluster admin access. Why DTOs? Clients cannot set generated IDs and invalid input fails before persistence. Why Flyway? Versioned schema changes are deterministic and Hibernate only validates. Why Vault plus VSO? Vault owns credential policy and VSO delivers scoped Kubernetes Secrets, while consumers use ordinary secret references. Why not automatic password rotation? PostgreSQL persistent credentials and env-based containers must change together. Why lightweight profile? Monitoring/analysis compete for scarce lab memory. Why not call this production? Authentication, TLS, HA, network segmentation and tested off-host recovery remain separate requirements.
+
+See [RUN_APPLICATION.md](../RUN_APPLICATION.md) for the ordered execution manual and [FINAL_VALIDATION_REPORT.md](FINAL_VALIDATION_REPORT.md) for actual evidence.

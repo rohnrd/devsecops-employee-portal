@@ -1,0 +1,6 @@
+flowchart TD
+Host[16GB laptop host - 6GB reserved] --> VM[Ubuntu VM 10GB 4 vCPU]
+VM --> Docker[Docker Engine]
+Docker --> K[Minikube 6144MiB 3CPU]
+VM --> Tools[Sequential Sonar ZAP builds]
+K --> Disk[Local VM disk and PVCs]

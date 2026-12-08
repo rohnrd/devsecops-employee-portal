@@ -1,0 +1,38 @@
+{{- if .Values.exporter.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: postgres-exporter}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: postgres-exporter}
+  template:
+    metadata:
+      labels: {app: postgres-exporter}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, runAsUser: 65534}
+      containers:
+        - name: exporter
+          image: {{ .Values.exporter.image }}
+          ports: [{name: metrics, containerPort: 9187}]
+          env:
+            - {name: DATA_SOURCE_URI, value: 'postgresql:5432/employeedb?sslmode=disable'}
+            - name: DATA_SOURCE_USER
+              valueFrom: {secretKeyRef: {name: db-credentials, key: username}}
+            - name: DATA_SOURCE_PASS
+              valueFrom: {secretKeyRef: {name: db-credentials, key: password}}
+          resources:
+            requests: {cpu: 20m, memory: 32Mi}
+            limits: {cpu: 100m, memory: 96Mi}
+          securityContext: {readOnlyRootFilesystem: true, allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}, seccompProfile: {type: RuntimeDefault}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-exporter
+  labels: {app: postgres-exporter}
+spec:
+  selector: {app: postgres-exporter}
+  ports: [{name: metrics, port: 9187, targetPort: metrics}]
+{{- end }}

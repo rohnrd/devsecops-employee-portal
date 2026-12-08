@@ -1,0 +1,35 @@
+{{- if .Values.vault.enabled }}
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultConnection
+metadata:
+  name: portal-vault
+spec:
+  address: {{ .Values.vault.address }}
+---
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultAuth
+metadata:
+  name: portal-auth
+spec:
+  vaultConnectionRef: portal-vault
+  method: kubernetes
+  mount: kubernetes
+  kubernetes:
+    role: portal-role
+    serviceAccount: portal-sa
+    audiences: [vault]
+---
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultStaticSecret
+metadata:
+  name: portal-db
+spec:
+  vaultAuthRef: portal-auth
+  mount: secret
+  type: kv-v2
+  path: db-credentials
+  refreshAfter: 60s
+  destination:
+    create: true
+    name: db-credentials
+{{- end }}

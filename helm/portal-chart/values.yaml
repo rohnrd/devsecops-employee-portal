@@ -1,0 +1,29 @@
+replicaCount: 1
+image:
+  repository: ghcr.io/rohnrd/devsecops-employee-portal
+  digest: ""
+  tag: "1.0.0"
+  requireDigest: true
+imagePullSecrets: []
+resources:
+  requests: {cpu: 100m, memory: 256Mi}
+  limits: {cpu: "1", memory: 768Mi}
+postgres:
+  image: postgres:17.6-bookworm
+  storage: 2Gi
+  storageClass: ""
+  resources:
+    requests: {cpu: 100m, memory: 128Mi}
+    limits: {cpu: 500m, memory: 512Mi}
+ingress:
+  enabled: false
+  className: traefik
+  host: portal.local
+vault:
+  enabled: true
+  address: http://vault.vault.svc:8200
+monitoring:
+  enabled: true
+exporter:
+  enabled: true
+  image: quay.io/prometheuscommunity/postgres-exporter:v0.17.1

@@ -1,0 +1,9 @@
+flowchart LR
+PR[PR hosted runner] --> Test[Maven JUnit Testcontainers JaCoCo]
+Test --> Gates[Trivy Helm Terraform build]
+Gates --> Trusted[Main only trusted runner]
+Trusted --> Sonar[Sonar quality gate]
+Sonar --> Image[Exact image build and Trivy]
+Image --> SBOM
+Image --> GHCR
+GHCR --> GitOps[Digest promotion PR]

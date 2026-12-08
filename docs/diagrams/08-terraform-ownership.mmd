@@ -1,0 +1,6 @@
+flowchart TD
+Terraform --> Namespaces
+Terraform --> Controllers[Argo Vault VSO monitoring]
+Argo --> Workloads[Application chart only]
+VSO --> Secret[db-credentials only]
+Flyway --> Schema[Database schema only]

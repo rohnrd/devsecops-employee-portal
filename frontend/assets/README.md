@@ -1,0 +1,1 @@
+Bootstrap 5.3.8 CSS must be downloaded using scripts/vendor-assets.sh before build. No runtime CDN calls. The script verifies the pinned SHA-384 published by Bootstrap. CSS is not fabricated or mislabeled.

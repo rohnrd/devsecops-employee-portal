@@ -1,0 +1,62 @@
+name: devsecops-city
+services:
+  db:
+    image: postgres:17.6-bookworm
+    environment:
+      POSTGRES_DB: ${DB_NAME:-employeedb}
+      POSTGRES_USER: ${DB_USER:-portal}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Generate local configuration first}
+    volumes: ["database:/var/lib/postgresql/data"]
+    networks: [private]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+  portal:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    image: employee-portal:1.0.0
+    environment:
+      DB_HOST: db
+      DB_NAME: ${DB_NAME:-employeedb}
+      DB_USER: ${DB_USER:-portal}
+      DB_PASSWORD: ${DB_PASSWORD:?Generate local configuration first}
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-demo}
+    ports: ["127.0.0.1:8080:8080"]
+    read_only: true
+    tmpfs: ["/tmp:uid=10001,gid=10001,mode=1770"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 768m
+    depends_on:
+      db: {condition: service_healthy}
+    networks: [private]
+  sonar-db:
+    profiles: [quality]
+    image: postgres:17.6-bookworm
+    environment:
+      POSTGRES_DB: sonar
+      POSTGRES_USER: sonar
+      POSTGRES_PASSWORD: ${SONAR_DB_PASSWORD:?Generate local configuration first}
+    volumes: ["sonar-db:/var/lib/postgresql/data"]
+    networks: [private]
+  sonarqube:
+    profiles: [quality]
+    image: sonarqube:25.8.0.112029-community
+    environment:
+      SONAR_JDBC_URL: jdbc:postgresql://sonar-db:5432/sonar
+      SONAR_JDBC_USERNAME: sonar
+      SONAR_JDBC_PASSWORD: ${SONAR_DB_PASSWORD:?Generate local configuration first}
+    ports: ["127.0.0.1:9000:9000"]
+    volumes: ["sonar-data:/opt/sonarqube/data","sonar-extensions:/opt/sonarqube/extensions"]
+    depends_on: [sonar-db]
+    networks: [private]
+networks:
+  private: {}
+volumes:
+  database: {}
+  sonar-db: {}
+  sonar-data: {}
+  sonar-extensions: {}

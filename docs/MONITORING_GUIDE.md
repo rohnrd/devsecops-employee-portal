@@ -1,0 +1,5 @@
+# Monitoring
+
+Full Terraform profile installs monitoring release. ServiceMonitors use named http/metrics ports, scrape Spring /actuator/prometheus and exporter metrics, and match application labels. Prometheus discovers monitors across namespaces with 30s scrape and 2d retention. Six Grafana JSON dashboards are canonical in monitoring/dashboards and mirrored in chart dashboards; make audit detects divergence. Datasource uid is prometheus. Terraform enables the Vault chart ServiceMonitor only in full profile, after monitoring CRDs are installed. Alertmanager local-null keeps alerts visible in the UI without external notifications. SMTP/Slack/Teams remain unconfigured; credentials must be separate Secrets. Inspect actual metric families before interpreting dashboards. Application latency histograms are enabled. promtool validation is required before deployment, and actual target UP/rule loading is separate from YAML validation.
+
+See [RUN_APPLICATION.md](../RUN_APPLICATION.md) for the ordered execution manual and [FINAL_VALIDATION_REPORT.md](FINAL_VALIDATION_REPORT.md) for actual evidence.

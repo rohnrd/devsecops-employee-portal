@@ -1,0 +1,7 @@
+classDiagram
+EmployeeController --> EmployeeService
+EmployeeService --> EmployeeRepository
+EmployeeRepository --> Employee
+EmployeeController --> EmployeeDTO
+EmployeeController --> GlobalExceptionHandler
+DashboardController --> EmployeeService

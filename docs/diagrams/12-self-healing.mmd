@@ -1,0 +1,9 @@
+sequenceDiagram
+participant User
+participant Kubernetes
+participant Argo
+participant Git
+User->>Kubernetes: Explicitly approved replica drift
+Argo->>Git: Read desired replica count
+Argo->>Kubernetes: Restore desired state
+User->>Kubernetes: Assert replicas and readiness

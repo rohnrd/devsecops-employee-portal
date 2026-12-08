@@ -1,0 +1,9 @@
+flowchart LR
+Input[User input] --> DTO[Validation]
+DTO --> SQL[Parameterized JPA]
+Text[Safe textContent] --> CSP[Restrictive headers]
+CI[Strict CI] --> Sonar
+Sonar --> Trivy
+Trivy --> Publish[Approved image]
+Publish --> NonRoot[UID 10001 read-only root]
+ZAP[Authorized local DAST] --> NonRoot

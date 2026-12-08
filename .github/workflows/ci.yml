@@ -1,0 +1,110 @@
+name: CI
+on:
+  pull_request:
+    paths-ignore: ['gitops/**', 'docs/**', '*.md']
+  push:
+    branches: [main]
+    paths-ignore: ['gitops/**', 'docs/**', '*.md']
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+      - uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - run: scripts/vendor-assets.sh
+      - run: mvn -B -f backend/pom.xml verify
+      - run: make audit
+      - run: docker build -f docker/Dockerfile -t portal-ci:${{ github.sha }} .
+      - name: Helm and Terraform validation
+        run: |
+          mkdir -p reports
+          docker run --rm -v "$PWD:/work" -w /work alpine/helm:3.18.6 lint helm/portal-chart --set image.requireDigest=false
+          docker run --rm -v "$PWD:/work" -w /work alpine/helm:3.18.6 template employee-portal helm/portal-chart --namespace portal --set image.requireDigest=false > reports/portal-rendered.yaml
+          docker run --rm -v "$PWD:/work" -w /work/infra/terraform hashicorp/terraform:1.14.3 init -backend=false
+          docker run --rm -v "$PWD:/work" -w /work/infra/terraform hashicorp/terraform:1.14.3 validate
+      - name: Trivy strict gates
+        run: |
+          mkdir -p reports
+          docker run --rm -v "$PWD:/work" -w /work aquasec/trivy:0.76.2 fs --skip-dirs helm/portal-chart --skip-dirs reports --skip-dirs .terraform --skip-dirs infra/terraform/.terraform --scanners vuln,misconfig,secret --severity HIGH,CRITICAL --exit-code 1 --format json --output reports/trivy-filesystem.json .
+          docker run --rm -v "$PWD:/work" -w /work aquasec/trivy:0.76.2 config --severity HIGH,CRITICAL --exit-code 1 --format json --output reports/trivy-config.json reports/portal-rendered.yaml
+          docker save portal-ci:${{ github.sha }} -o /tmp/portal.tar
+          docker run --rm -v /tmp/portal.tar:/image.tar -v "$PWD/reports:/reports" aquasec/trivy:0.76.2 image --input /image.tar --severity HIGH,CRITICAL --exit-code 1 --format json --output /reports/trivy-image.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: validation-evidence
+          path: |
+            backend/target/surefire-reports
+            backend/target/site/jacoco
+            reports
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: validate
+    runs-on: [self-hosted, Linux, portal-trusted]
+    timeout-minutes: 40
+    permissions:
+      contents: write
+      packages: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+      - uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Require strict mode
+        env:
+          SECURITY_MODE: ${{ vars.SECURITY_MODE }}
+        run: test "$SECURITY_MODE" = STRICT
+      - run: scripts/vendor-assets.sh
+      - name: Sonar quality gate
+        env:
+          SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: scripts/run-sonar.sh
+      - name: Build and scan exact publishing image
+        env:
+          REPOSITORY: ${{ github.repository }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          image="ghcr.io/${REPOSITORY,,}:$COMMIT_SHA"
+          docker build -f docker/Dockerfile -t "$image" .
+          scripts/run-trivy.sh "$image"
+      - name: Publish and propose immutable GitOps digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          COMMIT_SHA: ${{ github.sha }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$COMMIT_SHA"
+          image="ghcr.io/${REPOSITORY,,}:$COMMIT_SHA"
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+          trap 'docker logout ghcr.io' EXIT
+          docker push "$image"
+          digest=$(docker inspect --format='{{index .RepoDigests 0}}' "$image" | cut -d@ -f2)
+          scripts/rollback.sh "$digest"
+          branch="gitops/image-$COMMIT_SHA"
+          git switch -c "$branch"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add gitops/application-values.yaml
+          git commit -m 'chore(gitops): promote approved image'
+          git push origin "$branch"
+          gh pr create --base main --head "$branch" --title 'Promote approved portal image' --body 'Strict Sonar and Trivy gates passed. Review the immutable image digest before merging.'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: publication-security-evidence
+          path: reports

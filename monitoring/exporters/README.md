@@ -1,0 +1,1 @@
+PostgreSQL exporter is rendered by helm/portal-chart/templates/exporter.yaml. Node Exporter and kube-state-metrics are subcharts of kube-prometheus-stack. Vault metrics use /v1/sys/metrics?format=prometheus, configured through the Terraform-managed Vault chart serverTelemetry settings.

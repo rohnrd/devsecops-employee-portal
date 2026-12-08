@@ -1,0 +1,99 @@
+{{- if .Values.monitoring.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: employee-portal
+  labels: {release: monitoring}
+spec:
+  selector:
+    matchLabels: {app: employee-portal}
+  endpoints: [{port: http, path: /actuator/prometheus, interval: 30s}]
+{{- if .Values.exporter.enabled }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: postgres-exporter
+  labels: {release: monitoring}
+spec:
+  selector:
+    matchLabels: {app: postgres-exporter}
+  endpoints: [{port: metrics, interval: 30s}]
+{{- end }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: portal-alerts
+  labels: {release: monitoring}
+spec:
+  groups:
+    - name: devsecops-city
+      rules:
+        - alert: ApplicationInstanceDown
+          expr: "(up{namespace=\"portal\",service=\"employee-portal\"} == 0) or absent(up{namespace=\"portal\",service=\"employee-portal\"})"
+          for: 1m
+          labels: {severity: warning}
+          annotations:
+            summary: ApplicationInstanceDown
+        - alert: HighHttpServerErrorRate
+          expr: "sum(rate(http_server_requests_seconds_count{namespace=\"portal\",status=~\"5..\"}[5m])) / clamp_min(sum(rate(http_server_requests_seconds_count{namespace=\"portal\"}[5m])), 0.001) > 0.05"
+          for: 3m
+          labels: {severity: warning}
+          annotations:
+            summary: HighHttpServerErrorRate
+        - alert: HighResponseLatency
+          expr: "histogram_quantile(0.95, sum by(le) (rate(http_server_requests_seconds_bucket{namespace=\"portal\"}[5m]))) > 1.5"
+          for: 5m
+          labels: {severity: warning}
+          annotations:
+            summary: HighResponseLatency
+        - alert: JVMHeapMemoryHigh
+          expr: "sum(jvm_memory_used_bytes{namespace=\"portal\",area=\"heap\"}) / sum(jvm_memory_max_bytes{namespace=\"portal\",area=\"heap\"}) > 0.85"
+          for: 5m
+          labels: {severity: warning}
+          annotations:
+            summary: JVMHeapMemoryHigh
+        - alert: PostgreSQLDatabaseDown
+          expr: "(pg_up{namespace=\"portal\"} == 0) or absent(pg_up{namespace=\"portal\"})"
+          for: 2m
+          labels: {severity: warning}
+          annotations:
+            summary: PostgreSQLDatabaseDown
+        - alert: ContainerRestartRate
+          expr: "increase(kube_pod_container_status_restarts_total{namespace=\"portal\"}[10m]) > 2"
+          for: 2m
+          labels: {severity: warning}
+          annotations:
+            summary: ContainerRestartRate
+        - alert: PodOOMTermination
+          expr: "kube_pod_container_status_last_terminated_reason{namespace=\"portal\",reason=\"OOMKilled\"} == 1"
+          for: 1m
+          labels: {severity: warning}
+          annotations:
+            summary: PodOOMTermination
+        - alert: NodeMemoryPressure
+          expr: "kube_node_status_condition{condition=\"MemoryPressure\",status=\"true\"} == 1"
+          for: 2m
+          labels: {severity: warning}
+          annotations:
+            summary: NodeMemoryPressure
+        - alert: PersistentVolumeCapacity
+          expr: "kubelet_volume_stats_available_bytes{namespace=\"portal\"} / kubelet_volume_stats_capacity_bytes{namespace=\"portal\"} < 0.15"
+          for: 5m
+          labels: {severity: warning}
+          annotations:
+            summary: PersistentVolumeCapacity
+        - alert: VaultSealed
+          expr: "vault_core_unsealed == 0"
+          for: 1m
+          labels: {severity: warning}
+          annotations:
+            summary: VaultSealed
+        - alert: ScrapeFailure
+          expr: "up{namespace=~\"portal|vault\"} == 0"
+          for: 2m
+          labels: {severity: warning}
+          annotations:
+            summary: ScrapeFailure
+{{- end }}

@@ -1,0 +1,33 @@
+flowchart LR
+subgraph Development
+D[Developer and VS Code] --> G[GitHub repository]
+G --> A[GitHub Actions]
+A --> M[Maven and JUnit and JaCoCo]
+M --> S[SonarQube]
+S --> B[Docker build]
+B --> T[Trivy and SBOM]
+T --> R[GHCR approved digest]
+T --> C[GitOps configuration PR]
+end
+subgraph VM[Ubuntu 24.04 VM]
+subgraph K[Minikube single node]
+TF[Terraform namespaces and Helm controllers] --> AR[Argo CD namespace argocd]
+TF --> V[Vault namespace vault]
+TF --> P[Prometheus Grafana Alertmanager namespace monitoring]
+C --> AR
+subgraph NS[namespace portal - Argo owned workloads]
+AR --> APP[Spring Boot backend and frontend]
+R --> APP
+APP --> DB[PostgreSQL]
+DB --> PVC[Retained PVC]
+V --> VSO[VSO]
+VSO --> SEC[Kubernetes Secret]
+SEC --> APP
+SEC --> DB
+APP --> P
+DB --> P
+end
+end
+Z[Authorized OWASP ZAP] --> APP
+end
+Browser --> APP

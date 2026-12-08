@@ -1,0 +1,8 @@
+flowchart LR
+Browser --> Static[Spring static assets]
+Static --> API[REST API]
+API --> Validation[DTO validation]
+Validation --> Service
+Service --> JPA
+JPA --> PostgreSQL
+PostgreSQL --> PVC

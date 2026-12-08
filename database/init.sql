@@ -1,0 +1,2 @@
+-- Flyway owns schema initialization. Do not run duplicate CREATE TABLE statements.
+-- See backend/src/main/resources/db/migration/V1__employees.sql.

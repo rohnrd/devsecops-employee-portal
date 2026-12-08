@@ -1,0 +1,8 @@
+route:
+  receiver: local-null
+  group_by: [alertname, namespace]
+  group_wait: 30s
+  repeat_interval: 4h
+receivers:
+  - name: local-null
+# Local UI receives alerts; external notifications intentionally unconfigured.

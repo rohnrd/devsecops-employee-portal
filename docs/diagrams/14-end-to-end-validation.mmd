@@ -1,0 +1,8 @@
+flowchart LR
+Offline[Syntax and contracts] --> Java[Maven and real PostgreSQL tests]
+Java --> Compose[Compose live CRUD and assets]
+Compose --> K8s[Platform Vault VSO PVC readiness]
+K8s --> Metrics[Metrics targets dashboards alerts]
+Metrics --> Security[Sonar Trivy ZAP reports]
+Security --> Recovery[Drift persistence backup restore rollback]
+Recovery --> Report[Actual evidence report]

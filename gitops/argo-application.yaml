@@ -1,0 +1,28 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata: {name: portal, namespace: argocd}
+spec:
+  sourceRepos: [https://github.com/rohnrd/devsecops-employee-portal.git]
+  destinations: [{namespace: portal, server: 'https://kubernetes.default.svc'}]
+  namespaceResourceWhitelist:
+    - {group: '*', kind: '*'}
+  clusterResourceWhitelist: []
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata: {name: employee-portal, namespace: argocd}
+spec:
+  project: portal
+  source:
+    repoURL: https://github.com/rohnrd/devsecops-employee-portal.git
+    targetRevision: main
+    path: helm/portal-chart
+    helm:
+      valueFiles: [../../gitops/application-values.yaml]
+  destination: {server: 'https://kubernetes.default.svc', namespace: portal}
+  syncPolicy:
+    automated: {prune: false, selfHeal: true}
+    syncOptions: [PruneLast=true]
+    retry:
+      limit: 5
+      backoff: {duration: 10s, factor: 2, maxDuration: 3m}

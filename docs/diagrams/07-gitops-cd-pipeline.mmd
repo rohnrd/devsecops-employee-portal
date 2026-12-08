@@ -1,0 +1,7 @@
+flowchart LR
+Git[Git main approved digest] --> Argo[Argo CD outbound pull]
+Argo --> Helm[Chart render]
+Helm --> Secret[VSO Secret dependency]
+Secret --> DB[PostgreSQL ready]
+DB --> APP[Application readiness]
+APP --> Healthy[Synced Healthy]

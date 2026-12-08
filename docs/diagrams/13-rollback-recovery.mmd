@@ -1,0 +1,7 @@
+flowchart LR
+Failure[Failed release] --> Select[Select known-good digest]
+Select --> Review[Review GitOps change]
+Review --> Merge[Authorized commit and merge]
+Merge --> Argo[Argo reconciliation]
+Argo --> Validate[Health CRUD and schema compatibility]
+Backup[Verified backup] --> Recovery[Separate DBA recovery if required]
